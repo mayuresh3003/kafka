@@ -1,0 +1,33 @@
+apiVersion: kafka.strimzi.io/v1beta2     # The API version for Strimzi Kafka resources (CRDs)
+kind: Kafka                               # This defines a Kafka cluster object
+metadata:
+  name: kafka-cluster                     # Name of the Kafka cluster
+  namespace: kafka                        # Namespace where the cluster will be created
+  annotations:
+    strimzi.io/kraft: "enabled"           # Enables KRaft mode (no Zookeeper)
+    strimzi.io/node-pools: "enabled"      # Enables use of KafkaNodePools for brokers/controllers
+spec:
+  kafka:
+    version: 4.1.1                        # Kafka version to deploy
+    metadataVersion: 4.1-IV1              # Kafka metadata format version (must match Kafka version)
+    config:                               # Kafka server.properties-like configuration
+      num.partitions: 3                   # Default number of partitions for new topics
+      default.replication.factor: 2       # Default replication factor for new topics (2 brokers)
+      min.insync.replicas: 2              # Minimum number of replicas required for ack=all writes
+      offsets.topic.replication.factor: 2 # Replication factor for internal __consumer_offsets topic
+      transaction.state.log.replication.factor: 2 # Replication factor for transaction log topic
+      transaction.state.log.min.isr: 2    # Minimum ISR for transaction log
+      auto.create.topics.enable: "false"  # Prevents automatic topic creation (manual only)
+    listeners:                            # List of Kafka listeners (client connection options)
+      - name: plain                       # Name of first listener
+        port: 9092                        # Port for plain listener
+        type: internal                    # Only available inside the Kubernetes cluster
+        tls: false                        # No TLS (plaintext communication)
+      - name: tls                         # Name of second listener
+        port: 9093                        # Port for TLS listener
+        type: internal                    # Only available inside the Kubernetes cluster
+        tls: true                         # Enable TLS encryption
+  entityOperator:                          # Enables Entity Operator (manages topics/users)
+    topicOperator: {}                      # Enables Topic Operator (syncs KafkaTopic CRDs)
+    userOperator: {}                       # Enables User Operator (creates KafkaUser CRDs)
+
